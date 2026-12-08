@@ -35,6 +35,39 @@ function clearCachedSession() {
     .forEach((key) => localStorage.removeItem(key));
 }
 
+const REMEMBERED_DEVICE_TTL_SECONDS = 30 * 24 * 60 * 60;
+
+function rememberedDeviceCookieName(email) {
+  return `cnhsRememberedDevice_${encodeURIComponent(email)}`;
+}
+
+function getRememberedDeviceToken(email) {
+  const cookieName = rememberedDeviceCookieName(email);
+  const cookiePrefix = `${cookieName}=`;
+  const cookie = document.cookie.split(";").map((part) => part.trim())
+    .find((part) => part.startsWith(cookiePrefix));
+  if (cookie) return cookie.slice(cookiePrefix.length);
+
+  const legacyStorageKey = `cnhsRememberedDevice:${email}`;
+  const legacyToken = localStorage.getItem(legacyStorageKey);
+  if (legacyToken) {
+    setRememberedDeviceCookie(email, legacyToken);
+    localStorage.removeItem(legacyStorageKey);
+  }
+  return legacyToken || "";
+}
+
+function setRememberedDeviceCookie(email, token) {
+  const secure = window.location.protocol === "https:" ? "; Secure" : "";
+  document.cookie = `${rememberedDeviceCookieName(email)}=${encodeURIComponent(token)}; Max-Age=${REMEMBERED_DEVICE_TTL_SECONDS}; Path=/; SameSite=Lax${secure}`;
+}
+
+function clearRememberedDeviceCookie(email) {
+  const secure = window.location.protocol === "https:" ? "; Secure" : "";
+  document.cookie = `${rememberedDeviceCookieName(email)}=; Max-Age=0; Path=/; SameSite=Lax${secure}`;
+  localStorage.removeItem(`cnhsRememberedDevice:${email}`);
+}
+
 export async function signUpStudent(details) {
   try {
     const result = await authRequest("signup", details);
@@ -69,8 +102,7 @@ export async function verifyStudentEmail(email, code) {
 export async function signIn(email, password, { rememberDevice = false } = {}) {
   try {
     const normalizedEmail = email.trim().toLowerCase();
-    const rememberDeviceKey = `cnhsRememberedDevice:${normalizedEmail}`;
-    const rememberedDeviceToken = localStorage.getItem(rememberDeviceKey) || "";
+    const rememberedDeviceToken = getRememberedDeviceToken(normalizedEmail);
     const result = await authRequest("signin", {
       email: normalizedEmail,
       password,
@@ -78,7 +110,7 @@ export async function signIn(email, password, { rememberDevice = false } = {}) {
       rememberDevice,
     });
     if (result.needsLoginOtp) {
-      localStorage.removeItem(rememberDeviceKey);
+      clearRememberedDeviceCookie(normalizedEmail);
       return { success: true, needsLoginOtp: true };
     }
     if (typeof result.token !== "string" || !result.token) {
@@ -102,7 +134,9 @@ export async function verifyLoginOtp(email, code, rememberDevice = false) {
     }
     localStorage.setItem("cnhsSessionToken", result.token);
     if (typeof result.rememberedDeviceToken === "string" && result.rememberedDeviceToken) {
-      localStorage.setItem(`cnhsRememberedDevice:${normalizedEmail}`, result.rememberedDeviceToken);
+      setRememberedDeviceCookie(normalizedEmail, result.rememberedDeviceToken);
+    } else {
+      clearRememberedDeviceCookie(normalizedEmail);
     }
     if (result.role === "admin") cacheAdminSession(result.profile);
     else cacheStudentSession(result.profile);

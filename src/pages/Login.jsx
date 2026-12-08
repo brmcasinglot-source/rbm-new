@@ -82,7 +82,7 @@ export default function Login() {
   const [showPass, setShowPass] = useState(false);
   const [showNewPass, setShowNewPass] = useState(false);
   const [showConfirmNewPass, setShowConfirmNewPass] = useState(false);
-  const [rememberDevice, setRememberDevice] = useState(false);
+  const [rememberDevice, setRememberDevice] = useState(true);
 
   // Registration fields
   const [regName,    setRegName]    = useState("");
@@ -131,7 +131,7 @@ export default function Login() {
 
   const resetForm = () => {
     setEmail(""); setPassword(""); setError(""); setSuccess("");
-    setRememberDevice(false);
+    setRememberDevice(true);
     setVerifyCode(""); setResetCode("");
     setNewPassword(""); setConfirmNewPassword("");
     setRegName(""); setRegLRN(""); setRegEmail(""); setRegPass(""); setRegConfirm("");
@@ -537,6 +537,17 @@ export default function Login() {
                     onChange={(event) => { setLoginOtpCode(event.target.value.replace(/\D/g, "").slice(0, 6)); setError(""); }}
                   />
                 </div>
+                <label className="remember-device">
+                  <input
+                    type="checkbox"
+                    checked={rememberDevice}
+                    onChange={(event) => setRememberDevice(event.target.checked)}
+                  />
+                  <span>
+                    <strong>Remember this device</strong>
+                    <span>Skip email codes on this browser for 30 days. Uncheck on shared devices.</span>
+                  </span>
+                </label>
                 {error && <div className="login-error"><span>⚠</span> {error}</div>}
                 {success && <div className="login-success"><span>✓</span> {success}</div>}
                 <button className={`login-btn ${loading ? "loading" : ""}`} type="submit" disabled={loading}>
@@ -1055,7 +1066,8 @@ export default function Login() {
                     onChange={(event) => setRememberDevice(event.target.checked)}
                   />
                   <span>
-                    <strong>Remember me</strong>
+                    <strong>Remember this device</strong>
+                    <span>Skip email codes on this browser for 30 days. Uncheck on shared devices.</span>
                   </span>
                 </label>
 
