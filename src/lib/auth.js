@@ -132,6 +132,11 @@ export async function verifyLoginOtp(email, code, rememberDevice = false) {
     if (typeof result.token !== "string" || !result.token) {
       throw new Error("The server did not create a session.");
     }
+    if (rememberDevice && (typeof result.rememberedDeviceToken !== "string" || !result.rememberedDeviceToken)) {
+      throw new Error(
+        "The login service did not save this device. Apply supabase/remembered_devices.sql and deploy the latest API with `supabase functions deploy api`, then try again.",
+      );
+    }
     localStorage.setItem("cnhsSessionToken", result.token);
     if (typeof result.rememberedDeviceToken === "string" && result.rememberedDeviceToken) {
       setRememberedDeviceCookie(normalizedEmail, result.rememberedDeviceToken);

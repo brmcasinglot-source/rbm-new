@@ -545,7 +545,6 @@ export default function Login() {
                   />
                   <span>
                     <strong>Remember this device</strong>
-                    <span>Skip email codes on this browser for 30 days. Uncheck on shared devices.</span>
                   </span>
                 </label>
                 {error && <div className="login-error"><span>⚠</span> {error}</div>}
@@ -1067,7 +1066,6 @@ export default function Login() {
                   />
                   <span>
                     <strong>Remember this device</strong>
-                    <span>Skip email codes on this browser for 30 days. Uncheck on shared devices.</span>
                   </span>
                 </label>
 
