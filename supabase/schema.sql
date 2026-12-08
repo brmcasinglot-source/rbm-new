@@ -11,6 +11,7 @@ drop table if exists students cascade;
 drop table if exists admins cascade;
 drop table if exists auth_otps cascade;
 drop table if exists auth_rate_limits cascade;
+drop table if exists auth_trusted_devices cascade;
 drop table if exists auth_credentials cascade;
 
 -- ─── STUDENTS ──────────────────────────────────────────────────────────────
@@ -46,6 +47,15 @@ create table auth_credentials (
   session_version integer not null default 0,
   created_at      timestamptz not null default now(),
   updated_at      timestamptz not null default now()
+);
+
+create table auth_trusted_devices (
+  id            uuid primary key default gen_random_uuid(),
+  user_id       uuid not null references auth_credentials(id) on delete cascade,
+  token_hash    text not null unique,
+  expires_at    timestamptz not null,
+  last_used_at  timestamptz not null default now(),
+  created_at    timestamptz not null default now()
 );
 
 create table auth_otps (
@@ -187,10 +197,11 @@ alter table notifications      enable row level security;
 alter table custom_locations   enable row level security;
 alter table grade_sections     enable row level security;
 alter table auth_credentials  enable row level security;
+alter table auth_trusted_devices enable row level security;
 alter table auth_otps         enable row level security;
 alter table auth_rate_limits  enable row level security;
 
-revoke all on auth_credentials, auth_otps, auth_rate_limits from anon, authenticated;
+revoke all on auth_credentials, auth_trusted_devices, auth_otps, auth_rate_limits from anon, authenticated;
 
 -- Helper: is the currently logged-in user an admin?
 -- security definer so it can read the admins table even though the caller
@@ -441,7 +452,7 @@ create policy "grade_sections delete admin" on grade_sections for delete
 -- authenticated server API using the server-only service-role key.
 revoke all on table
   students, admins, reports, awareness_content, notifications,
-  custom_locations, grade_sections, auth_credentials, auth_otps, auth_rate_limits
+  custom_locations, grade_sections, auth_credentials, auth_trusted_devices, auth_otps, auth_rate_limits
 from public, anon, authenticated;
 
 revoke all on sequence
@@ -450,7 +461,7 @@ from public, anon, authenticated;
 
 grant all on table
   students, admins, reports, awareness_content, notifications,
-  custom_locations, grade_sections, auth_credentials, auth_otps, auth_rate_limits
+  custom_locations, grade_sections, auth_credentials, auth_trusted_devices, auth_otps, auth_rate_limits
 to service_role;
 
 grant usage, select, update on sequence

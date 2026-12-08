@@ -66,10 +66,21 @@ export async function verifyStudentEmail(email, code) {
   }
 }
 
-export async function signIn(email, password) {
+export async function signIn(email, password, { rememberDevice = false } = {}) {
   try {
-    const result = await authRequest("signin", { email, password });
-    if (result.needsLoginOtp) return { success: true, needsLoginOtp: true };
+    const normalizedEmail = email.trim().toLowerCase();
+    const rememberDeviceKey = `cnhsRememberedDevice:${normalizedEmail}`;
+    const rememberedDeviceToken = localStorage.getItem(rememberDeviceKey) || "";
+    const result = await authRequest("signin", {
+      email: normalizedEmail,
+      password,
+      rememberedDeviceToken,
+      rememberDevice,
+    });
+    if (result.needsLoginOtp) {
+      localStorage.removeItem(rememberDeviceKey);
+      return { success: true, needsLoginOtp: true };
+    }
     if (typeof result.token !== "string" || !result.token) {
       throw new Error("The server did not create a session. Check the Supabase Edge Function deployment.");
     }
@@ -82,13 +93,17 @@ export async function signIn(email, password) {
   }
 }
 
-export async function verifyLoginOtp(email, code) {
+export async function verifyLoginOtp(email, code, rememberDevice = false) {
   try {
-    const result = await authRequest("verify-login", { email, code });
+    const normalizedEmail = email.trim().toLowerCase();
+    const result = await authRequest("verify-login", { email: normalizedEmail, code, rememberDevice });
     if (typeof result.token !== "string" || !result.token) {
       throw new Error("The server did not create a session.");
     }
     localStorage.setItem("cnhsSessionToken", result.token);
+    if (typeof result.rememberedDeviceToken === "string" && result.rememberedDeviceToken) {
+      localStorage.setItem(`cnhsRememberedDevice:${normalizedEmail}`, result.rememberedDeviceToken);
+    }
     if (result.role === "admin") cacheAdminSession(result.profile);
     else cacheStudentSession(result.profile);
     return { success: true, role: result.role };

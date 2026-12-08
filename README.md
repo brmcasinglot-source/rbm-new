@@ -44,6 +44,8 @@ For a new database, run [`supabase/schema.sql`](./supabase/schema.sql) instead. 
 
 For an existing database, run [`supabase/grade_section_advisers.sql`](./supabase/grade_section_advisers.sql) in the Supabase SQL Editor to enable section adviser assignments. Existing sections will be marked unassigned until an admin edits them.
 
+For an existing database, run [`supabase/remembered_devices.sql`](./supabase/remembered_devices.sql) in the Supabase SQL Editor before deploying the remembered-device login feature. Email OTP is still required the first time on each device; selecting **Remember me** after OTP verification skips OTP on that device for 30 days.
+
 For media storage, run [`supabase/media_storage.sql`](./supabase/media_storage.sql) once in the SQL Editor. Back up the project first, then set `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` in your local environment and run `npm run migrate:media` to move existing inline report evidence and awareness images into Storage. The service-role key is required only for this local migration command; never expose it in the frontend or commit it. The migration keeps evidence private and creates optimized awareness thumbnails where possible.
 
 Report evidence is loaded only when a student or admin chooses to view it, which avoids downloading proof files just by opening a case. Newly attached images are resized and compressed to WebP before upload.

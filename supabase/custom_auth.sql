@@ -29,6 +29,15 @@ create table if not exists public.auth_credentials (
   updated_at      timestamptz not null default now()
 );
 
+create table if not exists public.auth_trusted_devices (
+  id            uuid primary key default gen_random_uuid(),
+  user_id       uuid not null references public.auth_credentials(id) on delete cascade,
+  token_hash    text not null unique,
+  expires_at    timestamptz not null,
+  last_used_at  timestamptz not null default now(),
+  created_at    timestamptz not null default now()
+);
+
 create table if not exists public.auth_otps (
   email      text not null,
   purpose    text not null check (purpose in ('signup', 'reset', 'login')),
@@ -47,13 +56,14 @@ create table if not exists public.auth_rate_limits (
 );
 
 alter table public.auth_credentials enable row level security;
+alter table public.auth_trusted_devices enable row level security;
 alter table public.auth_otps enable row level security;
 alter table public.auth_rate_limits enable row level security;
 
 revoke all on table
   public.students, public.admins, public.reports, public.awareness_content,
   public.notifications, public.custom_locations, public.grade_sections,
-  public.auth_credentials, public.auth_otps, public.auth_rate_limits
+  public.auth_credentials, public.auth_trusted_devices, public.auth_otps, public.auth_rate_limits
 from public, anon, authenticated;
 
 revoke all on sequence
@@ -64,7 +74,7 @@ from public, anon, authenticated;
 grant all on table
   public.students, public.admins, public.reports, public.awareness_content,
   public.notifications, public.custom_locations, public.grade_sections,
-  public.auth_credentials, public.auth_otps, public.auth_rate_limits
+  public.auth_credentials, public.auth_trusted_devices, public.auth_otps, public.auth_rate_limits
 to service_role;
 
 grant usage, select, update on sequence

@@ -395,6 +395,33 @@ select.input:not(.placeholder-select) { color: #1e293b; }
   margin: -7px 0 16px;
 }
 
+.remember-device {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  margin: 0 0 18px;
+  color: #475569;
+  cursor: pointer;
+}
+
+.remember-device input {
+  width: 16px;
+  height: 16px;
+  margin-top: 2px;
+  accent-color: #16a34a;
+  flex: 0 0 auto;
+}
+
+.remember-device span {
+  display: grid;
+  gap: 2px;
+}
+
+.remember-device strong {
+  font-size: 13px;
+  font-weight: 800;
+}
+
 .login-forgot-row button {
   padding: 2px 0;
   border: 0;

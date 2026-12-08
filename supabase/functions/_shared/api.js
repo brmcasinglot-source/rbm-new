@@ -3,6 +3,7 @@ import { Buffer } from "node:buffer";
 import process from "node:process";
 import {
   createHmac,
+  randomBytes,
   randomInt,
   timingSafeEqual,
   randomUUID,
@@ -10,6 +11,7 @@ import {
 import { hashPassword, verifyPassword } from "./password.js";
 
 const SESSION_TTL_SECONDS = 60 * 60 * 24 * 7;
+const REMEMBERED_DEVICE_TTL_SECONDS = 60 * 60 * 24 * 30;
 const OTP_TTL_MINUTES = 10;
 const OTP_MAX_ATTEMPTS = 5;
 const RESET_OTP_MAX_ATTEMPTS = 2;
@@ -257,6 +259,47 @@ function hashOtp(email, purpose, code) {
   return createHmac("sha256", getSessionSecret())
     .update(`${email}:${purpose}:${code}`)
     .digest("hex");
+}
+
+function hashRememberedDeviceToken(token) {
+  return createHmac("sha256", getSessionSecret())
+    .update(`remembered-device:${token}`)
+    .digest("hex");
+}
+
+async function verifyRememberedDevice(userId, token) {
+  if (!/^[A-Za-z0-9_-]{43}$/.test(token || "")) return false;
+  const db = getDatabase();
+  const tokenHash = hashRememberedDeviceToken(token);
+  const { data: device, error } = await db.from("auth_trusted_devices")
+    .select("id,expires_at")
+    .eq("user_id", userId)
+    .eq("token_hash", tokenHash)
+    .maybeSingle();
+  if (error) throw error;
+  if (!device) return false;
+  if (new Date(device.expires_at).getTime() <= Date.now()) {
+    const { error: deleteError } = await db.from("auth_trusted_devices").delete().eq("id", device.id);
+    if (deleteError) throw deleteError;
+    return false;
+  }
+  const { error: updateError } = await db.from("auth_trusted_devices")
+    .update({ last_used_at: new Date().toISOString() })
+    .eq("id", device.id);
+  if (updateError) throw updateError;
+  return true;
+}
+
+async function issueRememberedDevice(userId) {
+  const token = randomBytes(32).toString("base64url");
+  const { error } = await getDatabase().from("auth_trusted_devices").insert({
+    user_id: userId,
+    token_hash: hashRememberedDeviceToken(token),
+    expires_at: new Date(Date.now() + REMEMBERED_DEVICE_TTL_SECONDS * 1000).toISOString(),
+    last_used_at: new Date().toISOString(),
+  });
+  if (error) throw error;
+  return token;
 }
 
 async function sendOtp(email, purpose, payload = null, origin = "") {
@@ -825,6 +868,10 @@ async function handleAuth(action, body, req) {
         throw Object.assign(new Error("Your account is waiting for admin confirmation. You'll be able to log in once an administrator approves your registration."), { status: 403 });
       }
     }
+    const rememberedDeviceToken = String(body.rememberedDeviceToken || "");
+    if (await verifyRememberedDevice(credential.id, rememberedDeviceToken)) {
+      return createSession(credential);
+    }
     await sendOtp(email, "login", { id: credential.id, role: credential.role }, req.headers.origin);
     return { success: true, needsLoginOtp: true };
   }
@@ -848,8 +895,18 @@ async function handleAuth(action, body, req) {
         throw Object.assign(new Error("Your account is waiting for admin confirmation.", { status: 403 }));
       }
     }
-    await db.from("auth_otps").delete().eq("email", email).eq("purpose", "login");
-    return createSession(credential);
+    const session = await createSession(credential);
+    const rememberedDeviceToken = body.rememberDevice === true
+      ? await issueRememberedDevice(credential.id)
+      : null;
+    const { error: otpDeleteError } = await db.from("auth_otps").delete()
+      .eq("email", email)
+      .eq("purpose", "login");
+    if (otpDeleteError) throw otpDeleteError;
+    return {
+      ...session,
+      ...(rememberedDeviceToken ? { rememberedDeviceToken } : {}),
+    };
   }
 
   if (action === "resend-login") {
@@ -913,6 +970,8 @@ async function handleAuth(action, body, req) {
     };
     const { error } = await db.from("auth_credentials").upsert(credential, { onConflict: "id" });
     if (error) throw error;
+    const { error: trustedDevicesError } = await db.from("auth_trusted_devices").delete().eq("user_id", resetData.id);
+    if (trustedDevicesError) throw trustedDevicesError;
     const { error: removeError } = await db.from("auth_otps").delete().eq("email", email).eq("purpose", "reset");
     if (removeError) throw removeError;
     return { success: true };
