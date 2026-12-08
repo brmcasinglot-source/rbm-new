@@ -342,12 +342,6 @@ export async function updateReportStatus(
   adminNotes = "",
   { auditReason = "", monitoringUntil } = {}
 ) {
-  if (newStatus === "More Information Requested" && !adminNotes.trim()) {
-    throw new Error(
-      "Please explain what additional proof or information is needed."
-    );
-  }
-
   const { data: currentRow, error: fetchError } = await supabase
     .from("reports")
     .select(REPORT_COLUMNS_WITHOUT_EVIDENCE)

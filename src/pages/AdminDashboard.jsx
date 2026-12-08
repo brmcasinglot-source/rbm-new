@@ -20,7 +20,7 @@ import {
   TrendingUp, Clock, Download, Calendar, Bell, ArrowUpRight,
   ChevronLeft, ChevronRight, MapPin, LogOut,
   Paperclip, ZoomIn, Upload, ChevronDown, GraduationCap, Menu, Eye,
-  History, Send,
+  History,
 } from "lucide-react";
 
 import {
@@ -448,8 +448,6 @@ export default function AdminDashboard() {
   const [adminNotes,           setAdminNotes]           = useState("");
   const [caseActionReason,     setCaseActionReason]     = useState("");
   const [monitoringUntil,      setMonitoringUntil]      = useState("");
-  const [additionalInfoRequest, setAdditionalInfoRequest] = useState("");
-  const [additionalInfoSaving, setAdditionalInfoSaving] = useState(false);
   const [conferenceDate,       setConferenceDate]       = useState("");
   const [conferenceTime,       setConferenceTime]       = useState("");
   const [conferenceLocation,   setConferenceLocation]   = useState("");
@@ -1204,7 +1202,6 @@ export default function AdminDashboard() {
     setAdminNotes(report.adminNotes || "");
     setCaseActionReason("");
     setMonitoringUntil(report.monitoringUntil || "");
-    setAdditionalInfoRequest("");
     setConferenceDate(report.scheduledConference?.date || "");
     setConferenceTime(report.scheduledConference?.time || "");
     setConferenceLocation(report.scheduledConference?.location || "");
@@ -1469,34 +1466,6 @@ export default function AdminDashboard() {
     setUnreadCount(await getUnreadNotificationCount());
     setShowUpdateModal(false);
     showToast("Incident updated successfully.");
-  };
-
-  const handleRequestMoreInfo = async () => {
-    if (!selectedReport || additionalInfoSaving) return;
-    const request = additionalInfoRequest.trim();
-    if (!request) {
-      showToast("Explain what proof or information the student should provide.", "error");
-      return;
-    }
-
-    setAdditionalInfoSaving(true);
-    try {
-      const updatedReport = await updateReportStatus(selectedReport.id, "More Information Requested", request);
-      setIncidents((current) => current.map((item) => item.id === updatedReport.id ? updatedReport : item));
-      setSelectedReport((current) => current?.id === updatedReport.id ? updatedReport : current);
-      setIncidents(await getReports());
-      const refreshedNotifications = await getAdminNotifications();
-      setNotifications(refreshedNotifications);
-      setHasMoreNotifications(refreshedNotifications.length === 30);
-      setUnreadCount(await getUnreadNotificationCount());
-      setAdditionalInfoRequest("");
-      setShowUpdateModal(false);
-      showToast("Request sent. The student can now reply with information and proof.");
-    } catch (error) {
-      showToast(`Could not send request: ${error.message}`, "error");
-    } finally {
-      setAdditionalInfoSaving(false);
-    }
   };
 
   const openNewAwareness = () => {
@@ -3967,33 +3936,6 @@ export default function AdminDashboard() {
                     {manageFieldErrors.adminNotes && <span className="field-error-msg">Add a brief update for the student before saving.</span>}
                   </div>
                 )}
-                <details className="incident-more-info">
-                  <summary>Request more information from the student</summary>
-                  <section className="admin-proof-request" aria-label="Request more information">
-                    <label htmlFor="admin-proof-request-message">What details or evidence are needed?</label>
-                    <textarea
-                      id="admin-proof-request-message"
-                      placeholder="Explain what the student should provide."
-                      maxLength={1000}
-                      rows={3}
-                      value={additionalInfoRequest}
-                      onChange={(event) => setAdditionalInfoRequest(event.target.value)}
-                    />
-                    <div className="admin-proof-request-footer">
-                      <span className="admin-proof-request-hint">The student will see this request.</span>
-                      <span className="admin-proof-request-count">{additionalInfoRequest.length}/1000</span>
-                    </div>
-                    <button
-                      type="button"
-                      className="admin-proof-request-submit"
-                      onClick={handleRequestMoreInfo}
-                      disabled={additionalInfoSaving}
-                    >
-                      <Send size={15} />
-                      {additionalInfoSaving ? "Sending…" : "Send request"}
-                    </button>
-                  </section>
-                </details>
               </div>
             </div>
 

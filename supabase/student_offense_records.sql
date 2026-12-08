@@ -997,7 +997,7 @@ begin
     raise exception 'Not authorized';
   end if;
   if next_status is null
-    or next_status not in ('Pending', 'Under Investigation', 'Resolved', 'More Information Requested') then
+    or next_status not in ('Pending', 'Under Investigation', 'Resolved') then
     raise exception 'Invalid incident status';
   end if;
   if next_priority is null or next_priority not in ('High', 'Medium', 'Low') then

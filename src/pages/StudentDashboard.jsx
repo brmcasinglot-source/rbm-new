@@ -10,12 +10,12 @@ import {
   LayoutDashboard, FileText, Shield, BookOpen, User, Image,
   ExternalLink, Upload, HelpCircle, Lock, Bell,
   CheckCircle, Clock, AlertTriangle, X, Paperclip,
-  Eye, Play, AlertCircle, Calendar, Send,
+  Eye, Play, AlertCircle, Calendar,
   Menu, ChevronDown, LogOut, MapPin, ChevronLeft, ChevronRight, LoaderCircle,
 } from "lucide-react";
 
 import {
-  getReports, getLatestReportSubmissionAt, submitReport, addReportEvidence,
+  getReports, getLatestReportSubmissionAt, submitReport,
   getAwarenessContent,
   getStudentNotifications, markStudentNotifRead, markAllStudentNotifRead,
   requestConferenceChange,
@@ -42,7 +42,6 @@ const CASE_STATUS_FILTERS = [
 // ── Helpers ───────────────────────────────────────────────────────────────────
 function statusIcon(status) {
   if (status === "Resolved")           return <CheckCircle size={13} />;
-  if (status === "More Information Requested") return <Upload size={13} />;
   if (status === "Under Review" || status === "Under Investigation") return <Clock size={13} />;
   return <AlertTriangle size={13} />;
 }
@@ -163,10 +162,6 @@ export default function StudentDashboard() {
   // Hub content viewer modal
   const [hubViewItem, setHubViewItem] = useState(null);
   const [caseViewItem, setCaseViewItem] = useState(null);
-  const [followUpEvidenceFiles, setFollowUpEvidenceFiles] = useState([]);
-  const [followUpResponse, setFollowUpResponse] = useState("");
-  const [followUpError, setFollowUpError] = useState("");
-  const [followUpSaving, setFollowUpSaving] = useState(false);
   const [conferenceViewItem, setConferenceViewItem] = useState(null);
   const [conferenceFilter, setConferenceFilter] = useState("upcoming");
   const [conferencePage, setConferencePage] = useState(1);
@@ -290,9 +285,6 @@ export default function StudentDashboard() {
   };
 
   const openCaseDetails = async (report) => {
-    setFollowUpEvidenceFiles([]);
-    setFollowUpResponse("");
-    setFollowUpError("");
     setCaseViewItem({ ...report, evidence: [], evidenceLoaded: false, evidenceLoading: false });
     try {
       const [details, offenseResult] = await Promise.all([
@@ -504,67 +496,6 @@ export default function StudentDashboard() {
 
   const removeEvidence = (idx) =>
     setEvidenceFiles((prev) => prev.filter((_, i) => i !== idx));
-
-  const handleFollowUpEvidencePick = async (event) => {
-    const files = Array.from(event.target.files || []);
-    event.target.value = "";
-    if (!files.length) return;
-    try {
-      const converted = await Promise.all(files.map(readFile));
-      const currentBytes = [...followUpEvidenceFiles, ...converted].reduce((total, item) => {
-        const base64 = item.data.split(",")[1] || "";
-        return total + Math.floor(base64.length * 3 / 4);
-      }, 0);
-      if (currentBytes > MAX_EVIDENCE_TOTAL_BYTES) {
-        setFollowUpError("Additional proof must total no more than 1.8 MB.");
-        return;
-      }
-      setFollowUpEvidenceFiles((current) => [...current, ...converted]);
-      setFollowUpError("");
-    } catch (error) {
-      setFollowUpError(error.message || "Could not read the selected files.");
-    }
-  };
-
-  const submitFollowUpResponse = async () => {
-    if (!caseViewItem || followUpSaving) return;
-    if (!followUpResponse.trim() && followUpEvidenceFiles.length === 0) {
-      setFollowUpError("Write a response or attach at least one photo or file.");
-      return;
-    }
-
-    setFollowUpSaving(true);
-    setFollowUpError("");
-    try {
-      const result = await addReportEvidence(
-        caseViewItem.id,
-        followUpEvidenceFiles,
-        followUpResponse.trim()
-      );
-      const updatedReport = {
-        ...caseViewItem,
-        status: result.status,
-        evidenceCount: result.evidenceCount,
-        adminNotes: [
-          caseViewItem.adminNotes || "",
-          followUpResponse.trim() ? `Student response: ${followUpResponse.trim()}` : "Student submitted additional proof.",
-        ].filter(Boolean).join("\n\n"),
-      };
-      setReports((current) => current.map((report) =>
-        report.id === updatedReport.id
-          ? { ...report, status: updatedReport.status, evidenceCount: updatedReport.evidenceCount, adminNotes: updatedReport.adminNotes }
-          : report
-      ));
-      setCaseViewItem(updatedReport);
-      setFollowUpEvidenceFiles([]);
-      setFollowUpResponse("");
-      showToast(result.notificationWarning || "Your response and proof have been sent. The case is back under review.", result.notificationWarning ? "error" : "success");
-    } catch (error) {
-      setFollowUpError(error.message || "Could not submit your response.");
-    } finally {
-      setFollowUpSaving(false);
-    }
-  };
 
   // ── Report submission ─────────────────────────────────────────────────────
   // ── Person list helpers ──────────────────────────────────────────────────
@@ -1963,13 +1894,11 @@ export default function StudentDashboard() {
           }] : []),
           {
             key: "review",
-            title: status === "More Information Requested" ? "More Proof or Information Needed" : "Final Review",
-            desc: status === "More Information Requested"
-              ? "Please review the request below and send a reply with the requested proof."
-              : r.adminNotes
-                ? "The Prefect of Discipline has added notes — see below."
+            title: "Final Review",
+            desc: r.adminNotes
+              ? "The Prefect of Discipline has added notes — see below."
               : "Reviewing actions and documentation.",
-            state: status === "Resolved" ? "completed" : (status === "More Information Requested" || r.adminNotes ? "active" : "waiting"),
+            state: status === "Resolved" ? "completed" : (r.adminNotes ? "active" : "waiting"),
           },
           {
             key: "resolved",
@@ -1985,7 +1914,6 @@ export default function StudentDashboard() {
         const statusDescriptions = {
           "Pending": "Your report has been received and is in queue for review by the Prefect of Discipline.",
           "Under Investigation": "Your report is currently being investigated by the Prefect of Discipline.",
-          "More Information Requested": "The Prefect requested more proof or information. Please reply to the request below.",
           "Resolved": "This case has been resolved. Thank you for speaking up.",
         };
         return (
@@ -2048,7 +1976,7 @@ export default function StudentDashboard() {
                   <div className="s-admin-note s-case-modal-note" style={{ marginTop: 16 }}>
                     <Lock size={12} color="var(--s-accent)" />
                     <div>
-                      <strong>{status === "More Information Requested" ? "Request from the Prefect:" : "Note from the Prefect:"}</strong>
+                      <strong>Note from the Prefect:</strong>
                       <div style={{ marginTop: 5, whiteSpace: "pre-wrap" }}>{r.adminNotes}</div>
                     </div>
                   </div>
@@ -2168,73 +2096,6 @@ export default function StudentDashboard() {
                     </div>
                   )}
                 </div>
-                {status === "More Information Requested" && (
-                  <section className="s-case-details-box s-followup-box" aria-labelledby="case-follow-up-title">
-                    <div className="s-followup-heading">
-                      <div className="s-followup-heading-icon"><Upload size={17} /></div>
-                      <div>
-                        <h4 id="case-follow-up-title">Additional information requested</h4>
-                        <p>Review the request and reply with details or supporting proof.</p>
-                      </div>
-                    </div>
-                    <div className="s-followup-request">
-                      <span className="s-followup-request-label">Message from the Prefect</span>
-                      <p>
-                        {r.adminNotes?.trim() || "The Prefect requested more information but did not include a message. Please contact the school for clarification."}
-                      </p>
-                    </div>
-                    <div className="s-followup-form">
-                      <div className="s-followup-field-heading">
-                        <label htmlFor="case-follow-up-response">Your response <span>(optional if attaching proof)</span></label>
-                        <span>{followUpResponse.length}/2000</span>
-                      </div>
-                    <textarea
-                      id="case-follow-up-response"
-                      rows={3}
-                      maxLength={2000}
-                      value={followUpResponse}
-                      onChange={(event) => setFollowUpResponse(event.target.value)}
-                      placeholder="Write the information the Prefect requested…"
-                    />
-                    <div className="s-followup-attachments">
-                      <label htmlFor="case-follow-up-files" className="s-followup-attach-btn">
-                        <Paperclip size={15} /> Attach photos or files
-                        <input id="case-follow-up-files" type="file" accept="image/*,.pdf,.doc,.docx,.txt" multiple onChange={handleFollowUpEvidencePick} />
-                      </label>
-                      <span className="s-followup-file-help">Up to 1 MB per file · 1.8 MB total</span>
-                    </div>
-                    {followUpEvidenceFiles.length > 0 && (
-                      <div className="s-evidence-row s-followup-files" aria-label="Files ready to send">
-                        {followUpEvidenceFiles.map((file, index) => (
-                          <span className="s-file-chip" key={`${file.name}-${index}`}>
-                            <Paperclip size={11} /> <span className="s-followup-file-name">{file.name}</span>
-                            <button
-                              type="button"
-                              aria-label={`Remove ${file.name}`}
-                              onClick={() => setFollowUpEvidenceFiles((current) => current.filter((_, itemIndex) => itemIndex !== index))}
-                              style={{ border: 0, background: "transparent", color: "#64748b", cursor: "pointer", padding: 0, display: "inline-flex" }}
-                            >
-                              <X size={12} />
-                            </button>
-                          </span>
-                        ))}
-                      </div>
-                    )}
-                    {followUpError && <p className="s-followup-error" role="alert">{followUpError}</p>}
-                    <div className="s-followup-actions">
-                      <p>Your reply and attachments will be added to this case for review.</p>
-                    <button
-                      type="button"
-                      className="s-submit-btn s-followup-send-btn"
-                      disabled={followUpSaving}
-                      onClick={submitFollowUpResponse}
-                    >
-                      {followUpSaving ? "Sending reply…" : <><Send size={15} /> Send reply</>}
-                    </button>
-                    </div>
-                    </div>
-                  </section>
-                )}
               </div>
             </div>
           </div>
