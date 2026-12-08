@@ -8,6 +8,9 @@
 import { authRequest, supabase } from "../lib/apiClient";
 import { getStudentIdImages, resendConfirmationEmail as resendOtp } from "../lib/auth";
 import { cleanStudentName } from "../lib/studentIdOcr";
+import depedLogo from "../assets/deped-logo.png";
+import depedMatatagLogo from "../assets/deped-matatag.png";
+import depedRegionSeal from "../assets/deped-region-seal.png";
 
 // ─── CURRENT-USER CACHE ────────────────────────────────────────────────────
 // Populated at login time by src/lib/auth.js. Kept as localStorage so the
@@ -1369,7 +1372,9 @@ export async function downloadStudentOffenseRecords(records, format) {
       AlignmentType,
       BorderStyle,
       Document,
+      ImageRun,
       Packer,
+      PageOrientation,
       Paragraph,
       Table,
       TableCell,
@@ -1428,6 +1433,30 @@ export async function downloadStudentOffenseRecords(records, format) {
       },
     });
 
+    const logoResponse = await fetch(depedLogo);
+    if (!logoResponse.ok) {
+      throw new Error(`Unable to load the school logo for export: ${logoResponse.status}`);
+    }
+    const logoData = new Uint8Array(await logoResponse.arrayBuffer());
+    const matatagLogoResponse = await fetch(depedMatatagLogo);
+    if (!matatagLogoResponse.ok) {
+      throw new Error(`Unable to load the DepEd MATATAG logo for export: ${matatagLogoResponse.status}`);
+    }
+    const matatagLogoData = new Uint8Array(await matatagLogoResponse.arrayBuffer());
+    const regionSealResponse = await fetch(depedRegionSeal);
+    if (!regionSealResponse.ok) {
+      throw new Error(`Unable to load the regional seal for export: ${regionSealResponse.status}`);
+    }
+    const regionSealData = new Uint8Array(await regionSealResponse.arrayBuffer());
+    const noBorders = {
+      top: { style: BorderStyle.NONE, size: 0, color: "FFFFFF" },
+      bottom: { style: BorderStyle.NONE, size: 0, color: "FFFFFF" },
+      left: { style: BorderStyle.NONE, size: 0, color: "FFFFFF" },
+      right: { style: BorderStyle.NONE, size: 0, color: "FFFFFF" },
+      insideHorizontal: { style: BorderStyle.NONE, size: 0, color: "FFFFFF" },
+      insideVertical: { style: BorderStyle.NONE, size: 0, color: "FFFFFF" },
+    };
+
     const buildOffensePlanRows = (record) => {
       const planItems = parseInterventionPlan(record.disciplinaryAction);
 
@@ -1458,10 +1487,11 @@ export async function downloadStudentOffenseRecords(records, format) {
         "Bullying",
         "Child Abuse",
         "Child Labor",
-        "Cyberbullying",
         "CICL",
         "Suicide/OSAEC/CSAEM",
+        "Corporal Punishment",
         "Other Act of Abuse (Learner to Learner)",
+        "Cyberbullying",
       ];
 
       const planRows = buildOffensePlanRows(record);
@@ -1480,51 +1510,120 @@ export async function downloadStudentOffenseRecords(records, format) {
           children: row.map((cell) => bodyCell(cell)),
         })),
       ];
+      const headerCellPlain = (children, borders = noBorders) => new TableCell({
+        children,
+        verticalAlign: "center",
+        borders,
+      });
+      const headerLine = (text, size) => new Paragraph({
+        alignment: AlignmentType.CENTER,
+        spacing: { before: 0, after: 0 },
+        children: [new TextRun({ text, bold: true, size })],
+      });
+      const metadataCell = (label, value) => new TableCell({
+        children: [new Paragraph({
+          spacing: { before: 0, after: 25 },
+          children: [
+            new TextRun({ text: `${label}: `, bold: true, size: 17 }),
+            new TextRun({ text: String(value || "________________"), size: 17 }),
+          ],
+        })],
+        borders: noBorders,
+      });
+      const incidentOption = (type) =>
+        `${currentType === type ? "☒" : "☐"} ${type}`;
+      const metadataRows = [
+        ["School Division Office", "Misamis Oriental", "Division LRP Focal", "CATHERINE ANNE B. ALCALA"],
+        ["School", "________________", "School I.D. No.", "________________"],
+        ["District", "________________", "Reported Incident", "________________"],
+      ].map(([leftLabel, leftValue, rightLabel, rightValue]) => new TableRow({
+        children: [
+          metadataCell(leftLabel, leftValue),
+          metadataCell(rightLabel, rightValue),
+        ],
+      }));
 
       return [
-        createText("Republic of the Philippines", { align: AlignmentType.CENTER, bold: true, size: 21 }),
-        createText("Department of Education", { align: AlignmentType.CENTER, bold: true, size: 22 }),
-        createText("REGION X – NORTHERN MINDANAO", { align: AlignmentType.CENTER, bold: true, size: 23 }),
-        createText("SCHOOLS DIVISION OF MISAMIS ORIENTAL", { align: AlignmentType.CENTER, bold: true, size: 22 }),
-        new Paragraph({ border: { bottom: { style: BorderStyle.SINGLE, size: 1, color: "000000" } }, spacing: { after: 180 } }),
+        new Table({
+          width: { size: 100, type: WidthType.PERCENTAGE },
+          columnWidths: [1800, 11040, 1800],
+          rows: [new TableRow({
+            children: [
+              headerCellPlain([
+                new Paragraph({ children: [] }),
+              ]),
+              headerCellPlain([
+                new Paragraph({
+                  alignment: AlignmentType.CENTER,
+                  spacing: { before: 0, after: 0 },
+                  children: [new ImageRun({
+                    data: logoData,
+                    type: "png",
+                    transformation: { width: 120, height: 90 },
+                  })],
+                }),
+                headerLine("Republic of the Philippines", 18),
+                headerLine("Department of Education", 22),
+                headerLine("REGION X – NORTHERN MINDANAO", 20),
+                headerLine("SCHOOLS DIVISION OF MISAMIS ORIENTAL", 19),
+              ]),
+              headerCellPlain([
+                new Paragraph({
+                  alignment: AlignmentType.CENTER,
+                  spacing: { before: 0, after: 0 },
+                  children: [new TextRun({ text: "STRICTLY", bold: true, size: 16, color: "8B3A3A" })],
+                }),
+                new Paragraph({
+                  alignment: AlignmentType.CENTER,
+                  spacing: { before: 0, after: 0 },
+                  children: [new TextRun({ text: "CONFIDENTIAL", bold: true, size: 16, color: "8B3A3A" })],
+                }),
+              ], {
+                top: { style: BorderStyle.SINGLE, size: 5, color: "8FA3B8" },
+                bottom: { style: BorderStyle.SINGLE, size: 5, color: "8FA3B8" },
+                left: { style: BorderStyle.SINGLE, size: 5, color: "8FA3B8" },
+                right: { style: BorderStyle.SINGLE, size: 5, color: "8FA3B8" },
+              }),
+            ],
+          })],
+          borders: noBorders,
+        }),
+        new Paragraph({
+          border: { bottom: { style: BorderStyle.SINGLE, size: 8, color: "333333" } },
+          spacing: { before: 20, after: 100 },
+        }),
         createText("LEARNER RIGHTS AND PROTECTION INTERVENTION PLAN", { align: AlignmentType.CENTER, bold: true, size: 22 }),
-        createText("S.Y. ________", { align: AlignmentType.CENTER, bold: true, size: 18 }),
-        new Paragraph({ spacing: { after: 120 } }),
-
-        new Paragraph({
-          children: [
-            new TextRun({ text: "School Division Office: Misamis Oriental   ", bold: true, size: 19 }),
-            new TextRun({ text: "School: _____________________________", size: 19 }),
-          ],
-        }),
-        new Paragraph({
-          children: [
-            new TextRun({ text: "District: _______________________   ", size: 19 }),
-            new TextRun({ text: "Division LRP Focal: ", bold: true, size: 19 }),
-            new TextRun({ text: "CATHERINE ANNE B. ALCALA", size: 19 }),
-          ],
-        }),
-        new Paragraph({
-          children: [
-            new TextRun({ text: "School I.D. No.: __________________   ", size: 19 }),
-            new TextRun({ text: "Reported Incident: ", bold: true, size: 19 }),
-            new TextRun({ text: currentType || "_______________________", size: 19 }),
-          ],
-        }),
-        new Paragraph({ spacing: { after: 120 } }),
-
-        ...offenseTypes.map((type) => new Paragraph({
-          children: [
-            new TextRun({ text: `${currentType === type ? "☒" : "☐"} ${type}`, size: 18 }),
-          ],
-          spacing: { after: 0 },
-        })),
-
-        new Paragraph({ spacing: { before: 120, after: 120 } }),
+        createText("S.Y. __________", { align: AlignmentType.CENTER, bold: true, size: 17, spacing: { after: 80 } }),
 
         new Table({
           width: { size: 100, type: WidthType.PERCENTAGE },
+          columnWidths: [7300, 7300],
+          rows: metadataRows,
+          borders: noBorders,
+        }),
+        new Paragraph({
+          spacing: { before: 25, after: 20 },
+          children: [
+            new TextRun({ text: "Reported Incident: ", bold: true, size: 17 }),
+            ...offenseTypes.slice(0, 3).map((type, index) => new TextRun({
+              text: `${incidentOption(type)}${index < 2 ? "     " : ""}`,
+              size: 16,
+            })),
+          ],
+        }),
+        new Paragraph({
+          spacing: { before: 0, after: 45 },
+          children: offenseTypes.slice(3).map((type, index) => new TextRun({
+            text: `${incidentOption(type)}${index < offenseTypes.length - 4 ? "     " : ""}`,
+            size: 16,
+          })),
+        }),
+
+        new Table({
+          width: { size: 100, type: WidthType.PERCENTAGE },
+          columnWidths: [2300, 3500, 1500, 2400, 2400, 2400],
           rows: tableRows,
+          margins: { top: 65, bottom: 65, left: 70, right: 70 },
           borders: {
             top: { style: BorderStyle.SINGLE, size: 1, color: "000000" },
             bottom: { style: BorderStyle.SINGLE, size: 1, color: "000000" },
@@ -1535,53 +1634,72 @@ export async function downloadStudentOffenseRecords(records, format) {
           },
         }),
 
-        new Paragraph({ spacing: { before: 220, after: 30 } }),
         new Paragraph({
-          children: [
-            new TextRun({ text: `Student Name: ${record.studentName || "________________"}`, bold: true, size: 19 }),
-          ],
+          border: { bottom: { style: BorderStyle.SINGLE, size: 8, color: "333333" } },
+          spacing: { before: 110, after: 70 },
         }),
-        new Paragraph({
-          children: [
-            new TextRun({ text: `Grade & Section: ${record.grade || "_____"} ${record.section || "_____"}`, size: 19 }),
-          ],
-        }),
-        new Paragraph({
-          children: [
-            new TextRun({ text: `Offense Number: ${record.offenseNumber || "_____"}`, size: 19 }),
-          ],
-        }),
-        new Paragraph({
-          children: [
-            new TextRun({ text: `Date Recorded: ${record.reviewedAt || record.approvedAt || "_____"}`, size: 19 }),
-          ],
-        }),
-        new Paragraph({
-          children: [
-            new TextRun({ text: `Approved by: ${record.approvedBy || "_____"}`, size: 19 }),
-          ],
-        }),
-        new Paragraph({ spacing: { before: 180 } }),
-        new Paragraph({
-          alignment: AlignmentType.LEFT,
-          children: [
-            new TextRun({ text: "Address: Del Pilar - Velaz St., Brgy. 29, Cagayan de Oro City 9000", bold: true, size: 18 }),
-          ],
-        }),
-        new Paragraph({
-          children: [
-            new TextRun({ text: "Contact No.: (088) 856-4545 | 0966-4196797 (Globe)", size: 18 }),
-          ],
-        }),
-        new Paragraph({
-          children: [
-            new TextRun({ text: "Website: www.depedmisor.com", size: 18 }),
-          ],
-        }),
-        new Paragraph({
-          children: [
-            new TextRun({ text: "Email: misamis.oriental@deped.gov.ph", size: 18 }),
-          ],
+        new Table({
+          width: { size: 100, type: WidthType.PERCENTAGE },
+          columnWidths: [3400, 11240],
+          rows: [new TableRow({
+            children: [
+              new TableCell({
+                children: [new Paragraph({
+                  alignment: AlignmentType.LEFT,
+                  spacing: { before: 0, after: 0 },
+                  children: [new ImageRun({
+                    data: matatagLogoData,
+                    type: "png",
+                    transformation: { width: 140, height: 62 },
+                    crop: { left: 20, right: 18, top: 25, bottom: 25 },
+                    altText: { name: "DepEd MATATAG and Bagong Pilipinas logos" },
+                  }), new TextRun({ text: "  ", size: 10 }), new ImageRun({
+                    data: regionSealData,
+                    type: "png",
+                    transformation: { width: 52, height: 52 },
+                    altText: { name: "Department of Education Region X Division of Misamis Oriental seal" },
+                  })],
+                })],
+                verticalAlign: "center",
+                borders: noBorders,
+              }),
+              new TableCell({
+                children: [
+                  new Paragraph({
+                    spacing: { before: 0, after: 15 },
+                    children: [
+                      new TextRun({ text: "Address: ", bold: true, size: 18 }),
+                      new TextRun({ text: "Del Pilar - Velez St., Brgy. 29, Cagayan de Oro City 9000", size: 18 }),
+                    ],
+                  }),
+                  new Paragraph({
+                    spacing: { before: 0, after: 15 },
+                    children: [
+                      new TextRun({ text: "Contact No.: ", bold: true, size: 18 }),
+                      new TextRun({ text: "(088) 856-4545 | 0966-4196797 (Globe)", size: 18 }),
+                    ],
+                  }),
+                  new Paragraph({
+                    spacing: { before: 0, after: 15 },
+                    children: [
+                      new TextRun({ text: "Website: ", bold: true, size: 18 }),
+                      new TextRun({ text: "www.depedmisor.com", size: 18 }),
+                    ],
+                  }),
+                  new Paragraph({
+                    spacing: { before: 0, after: 0 },
+                    children: [
+                      new TextRun({ text: "Email: ", bold: true, size: 18 }),
+                      new TextRun({ text: "misamis.oriental@deped.gov.ph", size: 18 }),
+                    ],
+                  }),
+                ],
+                verticalAlign: "center",
+                borders: noBorders,
+              }),
+            ],
+          })],
+          borders: noBorders,
         }),
       ];
     };
@@ -1594,7 +1712,17 @@ export async function downloadStudentOffenseRecords(records, format) {
       children.push(...buildRecordSection(record));
     });
 
-    const document = new Document({ sections: [{ children }] });
+    const document = new Document({
+      sections: [{
+        properties: {
+          page: {
+            size: { width: 12240, height: 15840, orientation: PageOrientation.LANDSCAPE },
+            margin: { top: 360, bottom: 360, left: 600, right: 600 },
+          },
+        },
+        children,
+      }],
+    });
     const blob = await Packer.toBlob(document);
     downloadFile(
       `${filename}.docx`,
