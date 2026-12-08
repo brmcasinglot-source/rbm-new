@@ -544,7 +544,7 @@ export default function Login() {
                     onChange={(event) => setRememberDevice(event.target.checked)}
                   />
                   <span>
-                    <strong>Remember this device</strong>
+                    <strong>Remember me</strong>
                   </span>
                 </label>
                 {error && <div className="login-error"><span>⚠</span> {error}</div>}
@@ -1065,7 +1065,7 @@ export default function Login() {
                     onChange={(event) => setRememberDevice(event.target.checked)}
                   />
                   <span>
-                    <strong>Remember this device</strong>
+                    <strong>Remember me</strong>
                   </span>
                 </label>
 
