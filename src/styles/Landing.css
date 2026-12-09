@@ -414,12 +414,13 @@
 }
 
 .organization-chart-heading {
-  align-self: flex-start;
+  align-self: center;
   margin-bottom: 24px;
   font-family: "Fraunces", serif;
   font-size: clamp(22px, 3vw, 30px);
   font-weight: 600;
   color: var(--forest-800);
+  text-align: center;
 }
 
 .organization-chart-image {
