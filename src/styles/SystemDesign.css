@@ -340,7 +340,7 @@ button { -webkit-tap-highlight-color: transparent; }
 }
 
 .landing .purpose-divider { display: none; }
-.landing .purpose-columns { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+.landing .purpose-columns { grid-template-columns: minmax(0, 1fr); gap: 18px; }
 .landing .purpose-label { padding-bottom: 10px; }
 .landing .purpose-col p { font-size: 15px; line-height: 1.75; }
 .landing .reassure-grid { gap: 16px; }
