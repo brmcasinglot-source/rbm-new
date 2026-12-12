@@ -190,9 +190,10 @@ export default function StudentDashboard() {
   const [locationChoice, setLocationChoice] = useState("");
   const [reporterType, setReporterType] = useState("");
   const emptyPerson = () => ({ name: "", lrn: "", age: "", grade: "", section: "", adviser: "", parentName: "", parentContact: "" });
+  const emptyWitness = () => ({ ...emptyPerson(), parentApproval: "" });
   const [victims,   setVictims]   = useState([emptyPerson()]);
   const [offenders, setOffenders] = useState([emptyPerson()]);
-  const [witnesses, setWitnesses] = useState([emptyPerson()]);
+  const [witnesses, setWitnesses] = useState([emptyWitness()]);
   const [hasWitnesses, setHasWitnesses] = useState(false);
   const [isAnonymous, setIsAnonymous] = useState(false);
   const [evidenceFiles,  setEvidenceFiles]  = useState([]); // { name, type, data }[]
@@ -518,6 +519,24 @@ export default function StudentDashboard() {
     ));
   };
   const addPerson    = (setter) => setter(prev => [...prev, emptyPerson()]);
+  const addWitness   = () => setWitnesses((prev) => [...prev, emptyWitness()]);
+  const setWitnessApproval = (idx, approval) => {
+    if (approval === "No" && reporterType === "Victim") {
+      setHasWitnesses(false);
+      setWitnesses([emptyWitness()]);
+      return;
+    }
+
+    setWitnesses((current) => current.map((witness, i) =>
+      i === idx
+        ? {
+            ...witness,
+            parentApproval: approval,
+            ...(approval === "Yes" ? {} : { name: "", grade: "", section: "", parentName: "", parentContact: "" }),
+          }
+        : witness
+    ));
+  };
   const removePerson = (setter, idx) => setter(prev => prev.filter((_, i) => i !== idx));
   const handleReporterTypeChange = (nextType) => {
     const normalizedGrade = GRADE_OPTIONS.find(
@@ -627,7 +646,7 @@ export default function StudentDashboard() {
     setReporterType("");
     setVictims([emptyPerson()]);
     setOffenders([emptyPerson()]);
-    setWitnesses([emptyPerson()]);
+    setWitnesses([emptyWitness()]);
     setHasWitnesses(false);
     setIsAnonymous(false);
     setEvidenceFiles([]);
@@ -737,7 +756,10 @@ export default function StudentDashboard() {
     {
       title: "Witness",
       people: reporterType === "Witness" || hasWitnesses ? witnesses : [],
-      fields: [["Full name", "name"], ["Grade", "grade"], ["Section", "section"], ["Contact", "parentContact"]],
+      fields: [
+        ["Full name", "name"], ["Grade", "grade"], ["Section", "section"], ["Contact", "parentContact"],
+        ["Parent / Guardian Name", "parentName"], ["Parent / Guardian Approval", "parentApproval"],
+      ],
     },
   ].map((group) => ({
     ...group,
@@ -1598,7 +1620,7 @@ export default function StudentDashboard() {
                         <select value={hasWitnesses ? "yes" : "no"} onChange={(e) => {
                           const wantsWitnesses = e.target.value === "yes";
                           setHasWitnesses(wantsWitnesses);
-                          if (!wantsWitnesses) setWitnesses([emptyPerson()]);
+                          if (!wantsWitnesses) setWitnesses([emptyWitness()]);
                         }}>
                           <option value="no">No witnesses</option>
                           <option value="yes">Yes, add witness information</option>
@@ -1616,7 +1638,7 @@ export default function StudentDashboard() {
                             className="s-remove-person-btn"
                             onClick={() => {
                               setHasWitnesses(false);
-                              setWitnesses([emptyPerson()]);
+                              setWitnesses([emptyWitness()]);
                             }}
                             aria-label="Remove witness information"
                             title="Remove witness information"
@@ -1633,27 +1655,45 @@ export default function StudentDashboard() {
                               <button type="button" className="s-remove-person-btn" onClick={() => removePerson(setWitnesses, idx)}><X size={13} /> Remove</button>
                             </div>
                           )}
-                          <div className="s-form-group"><label>Full Name</label>
-                            <input type="text" placeholder="Last, First Middle" value={w.name} onChange={e => updatePerson(setWitnesses, idx, "name", e.target.value)} /></div>
-                          <div className="s-form-row">
-                            <div className="s-form-group"><label>Grade</label>
-                              <select value={w.grade} onChange={e => { updatePerson(setWitnesses, idx, "grade", e.target.value); updatePerson(setWitnesses, idx, "section", ""); }}>
-                                <option value="">Select grade</option>
-                                {GRADE_OPTIONS.map((g) => <option key={g} value={g}>{g}</option>)}
-                              </select></div>
-                            <div className="s-form-group"><label>Section</label>
-                              <select value={w.section} disabled={!w.grade} onChange={e => updatePerson(setWitnesses, idx, "section", e.target.value)}>
-                                <option value="">{!w.grade ? "Select grade first" : "Select section"}</option>
-                                {gradeSectionsList.filter((s) => s.grade === w.grade).map((s) => (
-                                  <option key={s.id} value={s.section}>{s.section}</option>
-                                ))}
-                              </select></div>
-                          </div>
-                          <div className="s-form-group"><label>Contact (if any)</label>
-                            <input type="text" placeholder="Phone or email" value={w.parentContact} onChange={e => updatePerson(setWitnesses, idx, "parentContact", e.target.value)} /></div>
+                          <div className="s-form-group"><label>Do you have your parent/guardian's approval to be a witness to the victim?</label>
+                            <select required value={w.parentApproval} onChange={e => setWitnessApproval(idx, e.target.value)}>
+                              <option value="">Select an answer</option>
+                              <option value="Yes">Yes, I have approval</option>
+                              <option value="No">No, I don't have approval</option>
+                            </select></div>
+                          {w.parentApproval === "Yes" ? (
+                            <>
+                              <div className="s-form-group"><label>Full Name</label>
+                                <input type="text" placeholder="Last, First Middle" value={w.name} onChange={e => updatePerson(setWitnesses, idx, "name", e.target.value)} /></div>
+                              <div className="s-form-row">
+                                <div className="s-form-group"><label>Grade</label>
+                                  <select value={w.grade} onChange={e => { updatePerson(setWitnesses, idx, "grade", e.target.value); updatePerson(setWitnesses, idx, "section", ""); }}>
+                                    <option value="">Select grade</option>
+                                    {GRADE_OPTIONS.map((g) => <option key={g} value={g}>{g}</option>)}
+                                  </select></div>
+                                <div className="s-form-group"><label>Section</label>
+                                  <select value={w.section} disabled={!w.grade} onChange={e => updatePerson(setWitnesses, idx, "section", e.target.value)}>
+                                    <option value="">{!w.grade ? "Select grade first" : "Select section"}</option>
+                                    {gradeSectionsList.filter((s) => s.grade === w.grade).map((s) => (
+                                      <option key={s.id} value={s.section}>{s.section}</option>
+                                    ))}
+                                  </select></div>
+                              </div>
+                              <div className="s-form-row">
+                                <div className="s-form-group"><label>Parent / Guardian Name</label>
+                                  <input type="text" placeholder="Parent or guardian" value={w.parentName} onChange={e => updatePerson(setWitnesses, idx, "parentName", e.target.value)} /></div>
+                                <div className="s-form-group"><label>Contact (if any)</label>
+                                  <input type="text" placeholder="Phone or email" value={w.parentContact} onChange={e => updatePerson(setWitnesses, idx, "parentContact", e.target.value)} /></div>
+                              </div>
+                            </>
+                          ) : (
+                            <p style={{ marginTop: 8, color: "#64748b", fontSize: 13 }}>
+                              Witness details can only be added if parent/guardian approval is given.
+                            </p>
+                          )}
                         </div>
                       ))}
-                      <button type="button" className="s-add-person-btn s-add-person-btn-witness" onClick={() => addPerson(setWitnesses)}>+ Add Another Witness</button>
+                      <button type="button" className="s-add-person-btn s-add-person-btn-witness" onClick={addWitness}>+ Add Another Witness</button>
                     </>
                   )}
 
