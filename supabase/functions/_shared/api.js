@@ -1340,6 +1340,13 @@ async function runRpc(functionName, args, req) {
       if (adminError) throw adminError;
       const actorName = admin?.name || session.email;
       const now = new Date().toISOString();
+      const isDaytimeConferenceTime = (time) => {
+        const value = String(time || "").trim();
+        if (!/^\d{2}:\d{2}$/.test(value)) return false;
+        const [hour, minute] = value.split(":").map(Number);
+        return hour >= 7 && hour <= 17 && minute >= 0 && minute <= 59 &&
+          (hour < 17 || minute === 0);
+      };
       const conference = report.scheduled_conference && typeof report.scheduled_conference === "object"
         ? { ...report.scheduled_conference }
         : {};
@@ -1369,6 +1376,9 @@ async function runRpc(functionName, args, req) {
         if (!date || !time || !location) {
           throw Object.assign(new Error("A conference date, time, and location are required."), { status: 400 });
         }
+        if (!isDaytimeConferenceTime(time)) {
+          throw Object.assign(new Error("Conference times must be between 7:00 AM and 5:00 PM."), { status: 400 });
+        }
         conference.date = date;
         conference.time = time;
         conference.location = location;
@@ -1390,6 +1400,9 @@ async function runRpc(functionName, args, req) {
         const location = String(args.new_location || "").trim() || String(conference.location || "").trim();
         if (!date || !time || !changeReason) {
           throw Object.assign(new Error("A new date, time, and reschedule reason are required."), { status: 400 });
+        }
+        if (!isDaytimeConferenceTime(time)) {
+          throw Object.assign(new Error("Conference times must be between 7:00 AM and 5:00 PM."), { status: 400 });
         }
         const previousSchedule = {
           date: conference.date || "",
@@ -1474,6 +1487,9 @@ async function runRpc(functionName, args, req) {
         const location = String(args.new_location || "").trim() || String(conference.location || "").trim();
         if (approved && isReschedule && (!date || !time)) {
           throw Object.assign(new Error("A new date, time, and location are required to approve a reschedule."), { status: 400 });
+        }
+        if (approved && isReschedule && !isDaytimeConferenceTime(time)) {
+          throw Object.assign(new Error("Conference times must be between 7:00 AM and 5:00 PM."), { status: 400 });
         }
         conference.request = {
           ...request,

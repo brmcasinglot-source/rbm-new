@@ -26,6 +26,7 @@ import { signOut } from "../lib/auth";
 import { optimizeImageFile } from "../lib/imageOptimization";
 import { getYouTubeThumbnail } from "../lib/videoUtils";
 import { cleanStudentName } from "../lib/studentIdOcr";
+import TimePicker from "../components/TimePicker";
 
 const DASHBOARD_REFRESH_INTERVAL_MS = 2 * 60 * 1000;
 const REPORT_PAGE_SIZE = 30;
@@ -1463,10 +1464,10 @@ export default function StudentDashboard() {
                   <div className="s-form-row s-reporter-detail-row">
                     <div className="s-form-group">
                       <label>Time of Incident</label>
-                      <input type="time" value={reportForm.time}
+                      <TimePicker value={reportForm.time}
                         max={reportForm.date === new Date().toISOString().slice(0, 10)
                           ? new Date().toTimeString().slice(0, 5) : undefined}
-                        onChange={(e) => setReportForm({ ...reportForm, time: e.target.value })} />
+                        onChange={(time) => setReportForm({ ...reportForm, time })} />
                     </div>
                     <div className="s-form-group">
                       <label>Location of Incident</label>

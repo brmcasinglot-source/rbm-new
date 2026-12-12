@@ -10,7 +10,9 @@
     "preview": "vite preview",
     "create-admin": "node supabase/create-admin.mjs",
     "migrate:media": "node supabase/migrate-media.mjs",
-    "remove:articles": "node supabase/remove-articles.mjs"
+    "remove:articles": "node supabase/remove-articles.mjs",
+    "test": "vitest run",
+    "test:watch": "vitest"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.113.0",
@@ -35,7 +37,9 @@
     "eslint-plugin-react-hooks": "^7.1.1",
     "eslint-plugin-react-refresh": "^0.5.2",
     "globals": "^17.6.0",
+    "jsdom": "^29.1.1",
     "sharp": "^0.35.5",
-    "vite": "^8.0.12"
+    "vite": "^8.0.12",
+    "vitest": "^5.1.2"
   }
 }

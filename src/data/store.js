@@ -8,6 +8,7 @@
 import { authRequest, supabase } from "../lib/apiClient";
 import { getStudentIdImages, resendConfirmationEmail as resendOtp } from "../lib/auth";
 import { cleanStudentName } from "../lib/studentIdOcr";
+import { isValidConferenceTime } from "../lib/conferenceTime";
 import depedLogo from "../assets/deped-logo.png";
 import depedMatatagLogo from "../assets/deped-matatag.png";
 import depedRegionSeal from "../assets/deped-region-seal.png";
@@ -542,6 +543,9 @@ export async function updateConferenceSchedule(reportId, schedule) {
     (schedule.operation !== "reschedule" && !schedule?.location?.trim())) {
     throw new Error("A conference date and time are required; a location is required when initially scheduling.");
   }
+  if (!isValidConferenceTime(schedule.time)) {
+    throw new Error("Conference times must be between 7:00 AM and 5:00 PM.");
+  }
   const now = new Date();
   const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
   if (schedule.date < today) {
@@ -600,6 +604,9 @@ export async function reviewConferenceRequest(reportId, decision, reschedule = u
   }
   if (decision === "approve" && reschedule && (!reschedule.date || !reschedule.time || !reschedule.location?.trim())) {
     throw new Error("A new date, time, and location are required to approve a reschedule.");
+  }
+  if (decision === "approve" && reschedule && !isValidConferenceTime(reschedule.time)) {
+    throw new Error("Conference times must be between 7:00 AM and 5:00 PM.");
   }
   if (decision === "approve" && reschedule) {
     const now = new Date();

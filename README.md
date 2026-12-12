@@ -30,6 +30,22 @@ See the [ERD data dictionary](./docs/erd-data-dictionary.md) for the table attri
 
 ## Development
 
+### Unit tests
+
+Run the unit-test suite with:
+
+```bash
+npm test
+```
+
+For watch mode during development:
+
+```bash
+npm run test:watch
+```
+
+See [Unit Testing Report](./docs/unit-testing-report.md) for scope and limitations.
+
 1. Copy `.env.example` to `.env` and set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` from your Supabase project.
 2. Run `npm install`.
 3. Run `npm run dev`.

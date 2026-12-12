@@ -1,0 +1,193 @@
+.time-picker {
+  position: relative;
+  width: 100%;
+}
+
+.time-picker-trigger {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 38px;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid #d9e2dc;
+  border-radius: 9px;
+  background: #fff;
+  color: #1e293b;
+  font-size: 12px;
+  font-weight: 800;
+  text-align: left;
+  cursor: pointer;
+}
+
+.time-picker-trigger svg {
+  flex: 0 0 auto;
+  color: #477656;
+}
+
+.time-picker-trigger:hover,
+.time-picker-trigger[aria-expanded="true"] {
+  border-color: #55a873;
+  box-shadow: 0 0 0 3px rgba(22, 128, 60, 0.11);
+}
+
+.time-picker-trigger:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
+.time-picker-required {
+  margin-left: auto;
+  color: #dc2626;
+}
+
+.time-picker-popover {
+  position: fixed;
+  z-index: 10000;
+  width: 276px;
+  height: 390px;
+  max-height: calc(100vh - 16px);
+  max-height: calc(100dvh - 16px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid #d7e1d8;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 18px 45px rgba(30, 41, 59, 0.22);
+  font-family: inherit;
+}
+
+.time-picker-display {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 74px;
+  gap: 4px;
+  background: #477656;
+  color: #fff;
+}
+
+.time-picker-display > button {
+  border: 0;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.68);
+  font-size: 28px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.time-picker-display > button.active {
+  color: #fff;
+}
+
+.time-picker-display > span {
+  font-size: 26px;
+  font-weight: 800;
+}
+
+.time-picker-period {
+  display: grid;
+  margin-left: 8px;
+  gap: 2px;
+}
+
+.time-picker-period button {
+  min-width: 42px;
+  min-height: 25px;
+  border: 1px solid rgba(255, 255, 255, 0.38);
+  border-radius: 6px;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.72);
+  font-size: 11px;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+.time-picker-period button.active {
+  background: #fff;
+  color: #477656;
+}
+
+.time-picker-period button:disabled,
+.time-picker-dial button:disabled {
+  cursor: not-allowed;
+  opacity: 0.35;
+}
+
+.time-picker-hours-hint {
+  margin: 8px 0 -4px;
+  color: #64748b;
+  font-size: 10px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.time-picker-dial {
+  position: relative;
+  width: 220px;
+  height: 220px;
+  margin: 8px auto 0;
+  border-radius: 50%;
+  background: #eef4ef;
+}
+
+.time-picker-dial button {
+  position: absolute;
+  width: 36px;
+  height: 36px;
+  transform: translate(-50%, -50%);
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #334155;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.time-picker-dial button.selected {
+  background: #477656;
+  color: #fff;
+  box-shadow: 0 4px 10px rgba(71, 118, 86, 0.28);
+}
+
+.time-picker-dial-center {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 7px;
+  height: 7px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: #477656;
+}
+
+.time-picker-actions {
+  display: flex;
+  justify-content: flex-end;
+  height: 58px;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+}
+
+.time-picker-actions button {
+  min-height: 34px;
+  border: 0;
+  border-radius: 8px;
+  padding: 0 12px;
+  font-size: 12px;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+.time-picker-clear {
+  margin-right: auto;
+  background: transparent;
+  color: #64748b;
+}
+
+.time-picker-done {
+  background: #477656;
+  color: #fff;
+}

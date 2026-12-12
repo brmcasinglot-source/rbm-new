@@ -39,6 +39,8 @@ import {
 } from "../data/store";
 import StudentOffenseRecords from "../components/admin/StudentOffenseRecords";
 import ConferenceManagement from "../components/admin/ConferenceManagement";
+import TimePicker from "../components/TimePicker";
+import { CONFERENCE_TIME_MAX, CONFERENCE_TIME_MIN, isValidConferenceTime } from "../lib/conferenceTime";
 import { INTERVENTION_PLAN_FIELDS, parseInterventionPlan } from "../lib/studentOffensePlan";
 import { optimizeImageFile } from "../lib/imageOptimization";
 import { getYouTubeThumbnail } from "../lib/videoUtils";
@@ -1328,6 +1330,10 @@ export default function AdminDashboard() {
     if (!selectedReport || conferenceActionSaving) return;
     if (!conferenceDate || !conferenceTime || !conferenceLocation.trim()) {
       showToast("Choose a date, time, and location for the conference.", "error");
+      return;
+    }
+    if (!isValidConferenceTime(conferenceTime)) {
+      showToast("Conference times must be between 7:00 AM and 5:00 PM.", "error");
       return;
     }
     if (conferenceDate < localDateKey()) {
@@ -3595,7 +3601,7 @@ export default function AdminDashboard() {
                       <div className="manage-conference-editor">
                         <div className="manage-conference-fields">
                           <label>Date<input type="date" min={localDateKey()} value={conferenceDate} onChange={(event) => setConferenceDate(event.target.value)} /></label>
-                          <label>Time<input type="time" value={conferenceTime} onChange={(event) => setConferenceTime(event.target.value)} /></label>
+                          <label>Time<TimePicker value={conferenceTime} onChange={setConferenceTime} min={CONFERENCE_TIME_MIN} max={CONFERENCE_TIME_MAX} /></label>
                           <label className="wide">Location<input type="text" value={conferenceLocation} onChange={(event) => setConferenceLocation(event.target.value)} placeholder="Prefect Office, Guidance Room, or virtual link" /></label>
                           <label className="wide">Agenda / Notes<textarea value={conferenceNotes} onChange={(event) => setConferenceNotes(event.target.value)} rows={2} placeholder="What the meeting will cover or who should attend" /></label>
                           {hasSelectedConference && (
@@ -3691,7 +3697,7 @@ export default function AdminDashboard() {
                       <div className="manage-conference-editor">
                         <div className="manage-conference-fields">
                           <label>Date<input type="date" min={localDateKey()} value={conferenceDate} onChange={(event) => setConferenceDate(event.target.value)} /></label>
-                          <label>Time<input type="time" value={conferenceTime} onChange={(event) => setConferenceTime(event.target.value)} /></label>
+                          <label>Time<TimePicker value={conferenceTime} onChange={setConferenceTime} min={CONFERENCE_TIME_MIN} max={CONFERENCE_TIME_MAX} /></label>
                           <label className="wide">Location<input type="text" value={conferenceLocation} onChange={(event) => setConferenceLocation(event.target.value)} placeholder="Prefect Office, Guidance Room, or virtual link" /></label>
                           <label className="wide">Agenda / Notes<textarea value={conferenceNotes} onChange={(event) => setConferenceNotes(event.target.value)} rows={2} placeholder="What the meeting will cover or who should attend" /></label>
                           <label className="wide">Reschedule reason *
@@ -3712,7 +3718,7 @@ export default function AdminDashboard() {
                         <p className="manage-conference-request-title">Select the approved new schedule</p>
                         <div className="manage-conference-fields">
                           <label>New Date<input type="date" min={localDateKey()} value={conferenceDate} onChange={(event) => setConferenceDate(event.target.value)} /></label>
-                          <label>New Time<input type="time" value={conferenceTime} onChange={(event) => setConferenceTime(event.target.value)} /></label>
+                          <label>New Time<TimePicker value={conferenceTime} onChange={setConferenceTime} min={CONFERENCE_TIME_MIN} max={CONFERENCE_TIME_MAX} /></label>
                           <label className="wide">New Location<input type="text" value={conferenceLocation} onChange={(event) => setConferenceLocation(event.target.value)} /></label>
                           <label className="wide">Agenda / Notes<textarea value={conferenceNotes} onChange={(event) => setConferenceNotes(event.target.value)} rows={2} /></label>
                         </div>

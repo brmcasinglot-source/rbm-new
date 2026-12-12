@@ -7,6 +7,8 @@ import {
   updateConferenceOutcome,
   updateConferenceSchedule,
 } from "../../data/store";
+import TimePicker from "../TimePicker";
+import { CONFERENCE_TIME_MAX, CONFERENCE_TIME_MIN, isValidConferenceTime } from "../../lib/conferenceTime";
 import "../../styles/ConferenceManagement.css";
 
 const FILTERS = [
@@ -244,6 +246,10 @@ export default function ConferenceManagement({ reports, onReportsUpdated, onToas
       onToast("Choose a new date and time, and enter a reschedule reason.", "error");
       return;
     }
+    if (!isValidConferenceTime(newTime)) {
+      onToast("Conference times must be between 7:00 AM and 5:00 PM.", "error");
+      return;
+    }
     if (newDate < today) {
       onToast("The conference date cannot be in the past.", "error");
       return;
@@ -272,6 +278,10 @@ export default function ConferenceManagement({ reports, onReportsUpdated, onToas
     if (decision === "approve" && isReschedule &&
       (!requestDate || !requestTime || !requestLocation.trim())) {
       onToast("Choose the approved date, time, and location.", "error");
+      return;
+    }
+    if (decision === "approve" && isReschedule && !isValidConferenceTime(requestTime)) {
+      onToast("Conference times must be between 7:00 AM and 5:00 PM.", "error");
       return;
     }
     if (decision === "approve" && isReschedule && requestDate < today) {
@@ -479,7 +489,7 @@ export default function ConferenceManagement({ reports, onReportsUpdated, onToas
                 {active.request.type === "reschedule" && (
                   <div className="conference-manager-fields">
                     <label>New date<input type="date" min={today} value={requestDate} onChange={(event) => setRequestDate(event.target.value)} /></label>
-                    <label>New time<input type="time" value={requestTime} onChange={(event) => setRequestTime(event.target.value)} /></label>
+                    <label>New time<TimePicker value={requestTime} onChange={setRequestTime} min={CONFERENCE_TIME_MIN} max={CONFERENCE_TIME_MAX} /></label>
                     <label className="wide">Location<input type="text" value={requestLocation} onChange={(event) => setRequestLocation(event.target.value)} /></label>
                   </div>
                 )}
@@ -573,7 +583,7 @@ export default function ConferenceManagement({ reports, onReportsUpdated, onToas
                 <h3>Reschedule conference</h3>
                 <div className="conference-manager-fields">
                   <label>New date <span aria-hidden="true">*</span><input type="date" min={today} value={newDate} onChange={(event) => setNewDate(event.target.value)} required /></label>
-                  <label>New time <span aria-hidden="true">*</span><input type="time" value={newTime} onChange={(event) => setNewTime(event.target.value)} required /></label>
+                  <label>New time <span aria-hidden="true">*</span><TimePicker value={newTime} onChange={setNewTime} min={CONFERENCE_TIME_MIN} max={CONFERENCE_TIME_MAX} required /></label>
                   <label className="wide">Location<input type="text" value={newLocation} onChange={(event) => setNewLocation(event.target.value)} /></label>
                 </div>
                 <label>Reason <span aria-hidden="true">*</span>
