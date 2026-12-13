@@ -27,6 +27,7 @@ create table students (
   student_id_front_path text,
   student_id_back_path  text,
   approved   boolean not null default false,
+  consent_accepted_at timestamptz,
   created_at timestamptz default now()
 );
 

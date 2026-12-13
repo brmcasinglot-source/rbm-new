@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { Eye, EyeOff } from "lucide-react";
 import logo from "../assets/logo.png";
 import cnhs from "../assets/cnhs.jpg";
+import RegistrationConsent from "../components/RegistrationConsent.jsx";
 import "../styles/Login.css";
 import {
   signIn,
@@ -97,6 +98,7 @@ export default function Login() {
   const [regSex,     setRegSex]     = useState("");
   const [regGrade,   setRegGrade]   = useState("");
   const [regSection, setRegSection] = useState("");
+  const [regAcceptedPolicies, setRegAcceptedPolicies] = useState(false);
   const [regStudentIdImages, setRegStudentIdImages] = useState({ front: null });
   const [regStudentIdScan, setRegStudentIdScan] = useState(null);
   const [studentIdImageErrors, setStudentIdImageErrors] = useState({ front: "" });
@@ -119,7 +121,7 @@ export default function Login() {
   const isRegisterFormComplete =
     regName.trim() && regLRN.length === 12 && regEmail.trim() && regAge &&
     regSex && regGrade && regSection && regPass && regConfirm &&
-    regStudentIdImages.front;
+    regStudentIdImages.front && regAcceptedPolicies;
 
   // Admin-managed sections per grade (Grade & Sections page)
   const [gradeSectionsList, setGradeSectionsList] = useState([]);
@@ -138,6 +140,7 @@ export default function Login() {
     lrnCheckRequestId.current += 1;
     setLrnCheckStatus("idle"); setLrnCheckMessage("");
     setRegAge(""); setRegSex(""); setRegGrade(""); setRegSection("");
+    setRegAcceptedPolicies(false);
     setRegStudentIdImages({ front: null });
     setRegStudentIdScan(null);
     setStudentIdImageErrors({ front: "" });
@@ -407,6 +410,10 @@ export default function Login() {
     e.preventDefault();
     setError(""); setSuccess("");
 
+    if (!regAcceptedPolicies) {
+      setError("Accept both to create your account.");
+      return;
+    }
     if (!regName.trim() || !regLRN || !regEmail.trim() || !regPass || !regConfirm ||
         !regAge || !regSex || !regGrade || !regSection.trim()) {
       setError("Please fill in all required fields.");
@@ -457,6 +464,7 @@ export default function Login() {
       grade:    regGrade,
       section:  regSection.trim(),
       studentIdFront: regStudentIdImages.front.dataUrl,
+      consentAccepted: regAcceptedPolicies,
     });
     setLoading(false);
 
@@ -978,6 +986,13 @@ export default function Login() {
                   </div>
                 </div>
 
+                <RegistrationConsent
+                  onChange={(accepted) => {
+                    setRegAcceptedPolicies(accepted);
+                    if (accepted) setError("");
+                  }}
+                />
+
                 {error && (
                   <div className="login-error">
                     <span>⚠</span> {error}
@@ -999,14 +1014,15 @@ export default function Login() {
                     lrnCheckStatus === "taken" ||
                     !regStudentIdScan ||
                     !studentIdDetailsMatch ||
-                    !regStudentIdImages.front
+                    !regStudentIdImages.front ||
+                    !regAcceptedPolicies
                   }
                 >
                   {loading ? "Creating account…" : "Create Account"}
                 </button>
                 {!isRegisterFormComplete && (
                   <p style={{ fontSize: 12, color: "#94a3b8", textAlign: "center", marginTop: -6, marginBottom: 12, fontWeight: 600 }}>
-                    Fill in all required fields (*) to continue
+                    Complete all required fields and accept both documents to continue
                   </p>
                 )}
               </form>

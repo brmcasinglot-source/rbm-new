@@ -62,6 +62,8 @@ For an existing database, run [`supabase/grade_section_advisers.sql`](./supabase
 
 For an existing database, run [`supabase/remembered_devices.sql`](./supabase/remembered_devices.sql) in the Supabase SQL Editor before deploying the remembered-device login feature. Email OTP is still required the first time on each device; after OTP verification, **Remember this device** saves the browser for 30 days. This option is on by default; turn it off on shared devices. Deploy the updated `api` Edge Function as described below for the feature to work.
 
+For an existing database, run [`supabase/registration_consent.sql`](./supabase/registration_consent.sql) in the Supabase SQL Editor before deploying the consent feature. This project stores student profiles in `public.students` (not a `users` table). Consent is timestamped by the Edge Function when email verification successfully creates the student profile. The policy wording is a draft and must be reviewed and approved by the school before launch.
+
 For media storage, run [`supabase/media_storage.sql`](./supabase/media_storage.sql) once in the SQL Editor. Back up the project first, then set `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` in your local environment and run `npm run migrate:media` to move existing inline report evidence and awareness images into Storage. The service-role key is required only for this local migration command; never expose it in the frontend or commit it. The migration keeps evidence private and creates optimized awareness thumbnails where possible.
 
 Report evidence is loaded only when a student or admin chooses to view it, which avoids downloading proof files just by opening a case. Newly attached images are resized and compressed to WebP before upload.

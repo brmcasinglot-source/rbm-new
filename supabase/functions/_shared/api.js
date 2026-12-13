@@ -719,7 +719,10 @@ async function handleAuth(action, body, req) {
   }
 
   if (action === "signup") {
-    const { name, password, lrn, age, sex, grade, section, studentIdFront } = body;
+    const { name, password, lrn, age, sex, grade, section, studentIdFront, consentAccepted } = body;
+    if (consentAccepted !== true) {
+      throw Object.assign(new Error("Accept both to create your account."), { status: 400 });
+    }
     if (!studentIdFront) {
       throw Object.assign(new Error("Upload the front photo of your student ID before signing up."), { status: 400 });
     }
@@ -760,6 +763,7 @@ async function handleAuth(action, body, req) {
       section: section.trim(),
       ...imagePaths,
       password_hash: await hashPassword(password),
+      consentAccepted: true,
     };
     try {
       await sendOtp(email, "signup", payload, req.headers.origin);
@@ -806,6 +810,9 @@ async function handleAuth(action, body, req) {
     if (!registration?.id || registration.email !== email) {
       throw new Error("The pending registration is invalid. Please register again.");
     }
+    if (registration.consentAccepted !== true) {
+      throw new Error("Accept both to create your account. Please register again.");
+    }
     const { data: existingCredential, error: existingCredentialError } = await db.from("auth_credentials")
       .select("id").eq("id", registration.id).maybeSingle();
     if (existingCredentialError) throw existingCredentialError;
@@ -834,6 +841,7 @@ async function handleAuth(action, body, req) {
       approved: true,
       student_id_front_path: registration.frontPath,
       student_id_back_path: registration.backPath || null,
+      consent_accepted_at: new Date().toISOString(),
     });
     if (profileError) {
       const { error: cleanupError } = await db.from("auth_credentials").delete().eq("id", registration.id);
